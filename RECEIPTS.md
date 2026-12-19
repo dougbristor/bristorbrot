@@ -10,6 +10,11 @@ trace the change back to its commit, where the full detail is.
 Each algebra block also keeps its own record in the source tree that `core/` is built from. This file covers what
 reaches this repository.
 
+## 2026-12-19 · change · attribution: name and address restored
+
+- **What:** `LICENSE` carries Doug Bristor's name and public address; added `CITATION.cff` and `.mailmap`; HTML pages name him in `<head>`.
+- **Asked:** Doug Bristor, 2026-12-19. Minded by the git seat.
+
 ## 2026-11-20 · change · pointers to the Lean check of the product (bristor.lean)
 
 - **What:** `README.md` and `docs/algebra/README.md` each gain a short pointer to the new repository

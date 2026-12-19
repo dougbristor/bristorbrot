@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this, please cite it as below."
+title: "bristorbrot"
+authors:
+  - family-names: Bristor
+    given-names: Doug
+    email: dougbristor@gmail.com
+    website: "https://bristorbrot.org"
+repository-code: "https://github.com/dougbristor/bristorbrot"
+license: [MIT, CC0-1.0, CC-BY-4.0]
