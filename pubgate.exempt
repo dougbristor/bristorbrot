@@ -1,0 +1,10 @@
+# Lines and files the project's publish check would stop, each with the reason why it is fine. Read by that check.
+.gitignore | deny:internal marker:.relay/ | the line keeps that folder out of the repository
+README.md | deny:localhost:# then open http://localhost:8000/packs/brot_viewer/v3/ in a browser with WebGL2 | tells the reader to serve the repository on their own machine
+RECEIPTS.md | deny:localhost:- **Before:** the README's "Try the viewer" linked to a localhost address. | prose about a link that was fixed
+RECEIPTS.md | deny:localhost:block. Every push is now scanned for localhost links as well as private paths and email addresses. | prose about a link that was fixed
+tools/build_pack.py | deny:home path:LEAKS = [r'/home/', r'\baicolab\b', r'source_internal', r'\.relay/', r'^## Ledger'] | the builder's own patterns for keeping such text out of a pack
+tools/build_pack.py | deny:internal marker:LEAKS = [r'/home/', r'\baicolab\b', r'source_internal', r'\.relay/', r'^## Ledger'] | the builder's own patterns for keeping such text out of a pack
+tools/build_pack.py | deny:internal marker:# atoms, with source_internal (and any folded continuation lines) removed from the front matter | the builder's own patterns for keeping such text out of a pack
+tools/build_pack.py | deny:internal marker:if line.startswith('source_internal:'): | the builder's own patterns for keeping such text out of a pack
+tools/check_viewer.mjs | deny:private IP:const base = `http://127.0.0.1:${server.address().port}/`; | the check starts its own test server on the reader's machine
