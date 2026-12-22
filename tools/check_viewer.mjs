@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT · (c) 2026 Doug Bristor · https://github.com/dougbristor/bristorbrot
 // check_viewer.mjs: serve a built viewer pack on a private port, run its window.__viewer.check() headless,
 // once as shipped and once per fault (?fault=<name>). Prints one JSON line; build_pack.py judges it.
 //   node tools/check_viewer.mjs <pack-folder> <fault,fault,...>

@@ -10,6 +10,15 @@ trace the change back to its commit, where the full detail is.
 Each algebra block also keeps its own record in the source tree that `core/` is built from. This file covers what
 reaches this repository.
 
+## 2026-12-22 · change · credit line in the viewer source and its shaders
+
+- **What:** the four viewer source files with no header (`viewers/brot_viewer/`) and the two scripts in `tools/` start with
+  a licence and credit line. Every shader program the viewer source builds carries the credit right after `#version`.
+  `core/` and the built packs, including the player the site links to (`packs/brot_viewer/v3`), are unchanged.
+- **Asked:** Doug Bristor, 2026-12-19. Minded by the git seat.
+- **Checked by:** the edited files with v3's blocks pass the page check in `tools/check_viewer.mjs` on a GPU, and each of
+  its five planted faults still makes it fail.
+
 ## 2026-12-19 · change · attribution: name and address restored
 
 - **What:** `LICENSE` carries Doug Bristor's name and public address; added `CITATION.cff` and `.mailmap`; HTML pages name him in `<head>`.

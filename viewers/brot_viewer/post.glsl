@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT · (c) 2026 Doug Bristor · https://github.com/dougbristor/bristorbrot
 // post.glsl: brot_viewer glue. The host for the edge_post block (pasted above this file): one post pass over the
 // frame, no new rays. The march wrote the frame to uCol and its steps and hit to uAux (view.glsl fragAux).
 

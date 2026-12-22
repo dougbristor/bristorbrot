@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT · (c) 2026 Doug Bristor · https://github.com/dougbristor/bristorbrot
 // render.js: assembles the shaders from CodeT blocks and draws frames on demand: one live frame, a post pass, and the
 // still refine. The page never writes algebra: each map below only NAMES which block functions to use.
 import { bdsLightDir, bdsThreshold, bdsDisk, halton } from './code/bdm_shadow/v1.js';
@@ -21,8 +22,10 @@ const mapSource = ([f, df, power]) =>
 // The post filter's masks (edge_post EP_*); 'off' skips the pass entirely.
 export const POST = { off: -1, none: 0, luma: 1, steps: 2, both: 3, all: 4 };
 
-const VERT = '#version 300 es\nvoid main() { vec2 v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0; gl_Position = vec4(v, 0, 1); }';
-const HEAD = '#version 300 es\nprecision highp float;\nprecision highp int;\n';
+// The credit every shader program carries, right after #version, so it is there in a shader dump too.
+const VERSION = '#version 300 es\n// (c) 2026 Doug Bristor · https://github.com/dougbristor/bristorbrot · MIT\n';
+const VERT = VERSION + 'void main() { vec2 v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0; gl_Position = vec4(v, 0, 1); }';
+const HEAD = VERSION + 'precision highp float;\nprecision highp int;\n';
 
 // Faults, used only by the build gate to prove check() can fail: 'bracket' wires z(zz) to the (zz)z bricks,
 // 'quaternion' wires the q maps to the Bristorian square and cube, 'spin' leaves the light out of the body frame,
@@ -104,7 +107,7 @@ export async function createRenderer(canvas, { fault = null } = {}) {
   }
 
   function texProgram(body) {
-    return link('#version 300 es\nprecision highp float;\nuniform sampler2D uSrc;\nout vec4 o;\n' +
+    return link(VERSION + 'precision highp float;\nuniform sampler2D uSrc;\nout vec4 o;\n' +
       'void main() { vec3 c = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0).rgb; ' + body + ' }');
   }
 

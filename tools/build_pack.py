@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT · (c) 2026 Doug Bristor · https://github.com/dougbristor/bristorbrot
 """build_pack.py — assemble a versioned public pack from CodeT blocks, plus insights' atoms or a viewer's glue.
 
     python3 tools/build_pack.py de_ray --steps 0-1 --version v1           # a story pack: atoms + their blocks

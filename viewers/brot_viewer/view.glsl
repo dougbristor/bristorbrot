@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT · (c) 2026 Doug Bristor · https://github.com/dougbristor/bristorbrot
 // view.glsl: brot_viewer glue. Camera ray, shading, mist and the march aux for the post pass.
 // All the maths (algebra, seed, DE, normal, march, shadow) comes from the CodeT blocks pasted above this file.
 

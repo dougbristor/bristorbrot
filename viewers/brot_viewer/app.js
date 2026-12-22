@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT · (c) 2026 Doug Bristor · https://github.com/dougbristor/bristorbrot
 // app.js: brot_viewer page glue. State, controls, camera drag, C picker, share link, still refine, and check().
 import { createRenderer } from './render.js';
 import { createCSelector, cFromPlane } from './code/c_selector/v1.js';
