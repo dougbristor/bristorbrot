@@ -36,8 +36,10 @@ LICENCE = {'code': 'MIT', 'data': 'CC0-1.0', 'text': 'CC-BY-4.0',
 # block.md is internal: its content is the planting Ledger, which §6 says to strip.
 SHIP = re.compile(r'^(v\d+\.(js|mjs|py|glsl)|vectors\.json|conform(_\w+)?\.(py|mjs)|reference\.py|make_vectors\.py)$')
 # Explicit additive B2 variant files, approved by Git/Caro 2026-10-04.
-B2_SHIP = {'b2_v1.glsl', 'b2_reference.mjs', 'b2_vectors.mjs', 'b2_vectors.json', 'b2_conform.mjs', 'B2_PORTING.md'}
+B2_SHIP = {'b2_v1.glsl', 'b2_reference.mjs', 'b2_vectors.mjs', 'b2_vectors.json', 'b2_conform.mjs', 'B2_PORTING.md', 'B3_PORTING.md'}
 SKIP = re.compile(r'^(block\.md|__pycache__)$')
+# The version a block file belongs to: v2.glsl, reference_v2.py, conform_v2_glsl.mjs -> v2. No tag: shared by every version.
+VERSION_TAG = re.compile(r'(?:^|_)(v\d+)(?=[._])')
 
 # Strings that must not reach a public pack. A hit fails the build unless it is listed in KNOWN_LEAKS.
 LEAKS = [r'/home/', r'\baicolab\b', r'source_internal', r'\.relay/', r'^## Ledger']
@@ -208,32 +210,63 @@ def leak_scan(pack):
     return [{'file': r, 'note': n} for r, n in sorted(notes)]
 
 
+def needs_of(block):
+    """The sibling blocks that must be beside this one: `requires:` (its code calls them) and the `checked_against:` lines
+    under ## Neighbours (only its checks read them)."""
+    meta, _, body = front_matter(BLOCKS / block / 'block.md')
+    return list(dict.fromkeys(flow_list(meta.get('requires') or '[]')
+                              + re.findall(r'^- checked_against: *(\w+)', body, re.M)))
+
+
+def pick_version(block, names, pins):
+    """The one face version that ships. A block with several needs a "version" in core.json: a newer face never ships
+    (or drops the older one its users import) just because someone planted it."""
+    vers = sorted({m.group(1) for n in names if (m := re.match(r'^(v\d+)\.', n))}, key=lambda v: int(v[1:]))
+    if not vers:
+        fail(f'block {block} has no vN.* face')
+    pin = pins.get(block)
+    if pin and pin not in vers:
+        fail(f'core.json pins {block} at {pin}, but the block has {vers}')
+    if not pin and len(vers) > 1:
+        fail(f'block {block} has {vers}: say which one ships, as "version" in its core.json entry')
+    return pin or vers[0]
+
+
+def is_draft(path):
+    """A guide whose front matter says `status: draft` does not ship until its author changes that."""
+    return path.suffix == '.md' and path.read_text().startswith('---\n') \
+        and front_matter(path)[0].get('status', '').lower().startswith('draft')
+
+
 def copy_blocks(tmp, blocks):
-    """Copy each block (current face version, files unchanged) into tmp/code/<id>/, then run every block's
-    conformance in the copy. A block's `requires:` must also be in the pack: its checks read the sibling folder."""
+    """Copy each block (one face version, files unchanged) into tmp/code/<id>/, then run every block's conformance in
+    the copy. The blocks it needs must also be in the pack: its checks read the sibling folders. What stays behind
+    is printed."""
     records = []
+    pins = {b['id']: b['version'] for b in json.loads((GITNG / 'core.json').read_text())['blocks'] if 'version' in b}
     for b in blocks:
         src = BLOCKS / b
         if not (src / 'block.md').exists():
             fail(f'no block at codetree/blocks/{b}/')
-        for r in flow_list(front_matter(src / 'block.md')[0].get('requires', '[]')):
+        for r in needs_of(b):
             if r not in blocks:
-                fail(f'block {b} requires {r}, which is not in the pack')
-        vers = sorted({m.group(1) for p in src.iterdir() if (m := re.match(r'^(v\d+)\.', p.name))},
-                      key=lambda v: int(v[1:]))
-        if not vers:
-            fail(f'block {b} has no vN.* face')
-        bver = vers[-1]
+                fail(f'block {b} needs {r}, which is not in the pack')
+        bver = pick_version(b, [p.name for p in src.iterdir()], pins)
         dst = tmp / 'code' / b
         dst.mkdir(parents=True)
         files = []
         for p in sorted(src.iterdir()):
             if SKIP.match(p.name):
                 continue
+            tag = VERSION_TAG.search(p.name)
+            if tag and tag.group(1) != bver:
+                print(f'left out: {b}/{p.name} (the pack ships {bver})')
+                continue
             if (not SHIP.match(p.name) and not (b == 'brot_de_march' and p.name in B2_SHIP)) or not p.is_file():
                 fail(f'block {b}: unclassified file {p.name!r}. Add it to SHIP or SKIP in build_pack.py')
-            if re.match(r'^v\d+\.', p.name) and not p.name.startswith(bver + '.'):
-                continue                     # older faces stay in codetree; the pack ships the current one
+            if is_draft(p):
+                print(f'left out: {b}/{p.name} (status: draft)')
+                continue
             shutil.copy2(p, dst / p.name)
             files.append({'path': f'code/{b}/{p.name}', 'sha256': sha256(p)})
         records.append({'id': b, 'version': bver, 'files': files})
@@ -250,14 +283,14 @@ SPECIFIER = re.compile(r"""(?:from\s+|import\s*\(\s*|(?:src|href)\s*=\s*)['"]([^
 
 def import_scan(pack):
     """Every relative path a .js/.mjs/.html file loads must resolve to a file inside the pack. Absolute paths
-    (/codetree/..., http...) fail. Node built-ins, data: URLs and bare package names (playwright) are not ecosystem paths."""
+    (/codetree/..., http...) fail. Node built-ins, data: and mailto: URLs and bare package names (playwright) are not ecosystem paths."""
     bad = []
     for f in sorted(pack.rglob('*')):
         if f.suffix not in ('.js', '.mjs', '.html'):
             continue
         for m in SPECIFIER.finditer(f.read_text()):
             spec = m.group(1) or m.group(2)
-            if spec.startswith(('node:', 'data:')) or (re.match(r'^[a-z@][\w@/-]*$', spec) and '.' not in spec):
+            if spec.startswith(('node:', 'data:', 'mailto:')) or (re.match(r'^[a-z@][\w@/-]*$', spec) and '.' not in spec):
                 continue                                         # node built-in or bare package name
             if spec.startswith(('/', 'http:', 'https:')):
                 bad.append(f'{f.relative_to(pack)}: absolute path {spec!r}')
@@ -465,7 +498,7 @@ def core_readme(spec, records):
     lines = ['# core', '', spec['intro'], '',
              '| block | what it is | needs | faces |', '|---|---|---|---|']
     for r in records:
-        needs = flow_list(front_matter(BLOCKS / r['id'] / 'block.md')[0].get('requires', '[]'))
+        needs = [b for b in what if b in needs_of(r['id'])]
         faces = sorted(f['path'].rsplit('/', 1)[1] for f in r['files'] if re.match(r'^code/[^/]+/v\d+\.', f['path']))
         lines.append(f"| `{r['id']}` | {what[r['id']]} | {', '.join(needs) or '—'} | {', '.join(faces)} |")
     lines += ['', '## Checking a block', '',

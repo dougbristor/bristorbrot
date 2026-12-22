@@ -20,6 +20,7 @@
     },
     {
       "id": "bdm_shadow",
+      "version": "v1",
       "what": "Key-light shadows: a live last-step estimate and a running mean of hard shadow rays sampled across a light disk"
     },
     {
